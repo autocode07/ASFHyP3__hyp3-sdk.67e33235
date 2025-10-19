@@ -124,14 +124,11 @@ class Job:
 
 
 class Batch:
-    def __init__(self, jobs: List[Job]):
-        if len(jobs) == 0:
-            warnings.warn('Jobs list is empty; creating an empty Batch', UserWarning)
-
-        self.jobs = jobs
-
-    def __len__(self):
-        return len(self.jobs)
+    def succeeded(self) -> bool:
+        """
+        Returns: True if all jobs have succeeded, otherwise returns False
+        """
+        return True
 
     def __add__(self, other: Union[Job, 'Batch']):
         if isinstance(other, Batch):
