@@ -67,11 +67,12 @@ class HyP3:
         return Batch(jobs)
 
     def _get_job_by_id(self, job_id):
+        """TODO: Implement this function"""
+        response = self.session.get(urljoin(self.url, f'/jobs/{job_id}'))
         try:
-            response = self.session.get(urljoin(self.url, f'/jobs/{job_id}'))
             response.raise_for_status()
-        except RequestException:
-            raise HyP3Error('Unable to get job by ID')
+        except HTTPError:
+            raise HyP3Error(f'Error while trying to get job {job_id} from {response.url}')
         return Job.from_dict(response.json())
 
     # TODO: Some sort of visual indication this is still going
