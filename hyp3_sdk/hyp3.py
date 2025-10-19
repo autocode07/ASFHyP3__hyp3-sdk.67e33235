@@ -104,7 +104,22 @@ class HyP3:
         Returns:
             obj: A Batch or Job object with refreshed information
         """
-        raise NotImplementedError(f'Cannot refresh {type(job_or_batch)} type object')
+        if isinstance(job_or_batch, Job):
+            # For a single job, refresh its information
+            if hasattr(job_or_batch, 'refresh'):
+                job_or_batch.refresh()
+            return job_or_batch
+        elif isinstance(job_or_batch, Batch):
+            # For a batch, refresh all jobs in the batch
+            if hasattr(job_or_batch, 'jobs'):
+                for job in job_or_batch.jobs:
+                    if hasattr(job, 'refresh'):
+                        job.refresh()
+            elif hasattr(job_or_batch, 'refresh'):
+                job_or_batch.refresh()
+            return job_or_batch
+        else:
+            raise TypeError(f"Expected Job or Batch object, got {type(job_or_batch)}")
 
     @refresh.register
     def _refresh_batch(self, batch: Batch):
