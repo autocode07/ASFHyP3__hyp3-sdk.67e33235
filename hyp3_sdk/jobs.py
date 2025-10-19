@@ -13,54 +13,6 @@ from hyp3_sdk.util import download_file
 # TODO: actually looks like a good candidate for a dataclass (python 3.7+)
 #       https://docs.python.org/3/library/dataclasses.html
 class Job:
-    def __init__(
-            self,
-            job_type: str,
-            job_id: str,
-            request_time: datetime,
-            status_code: str,
-            user_id: str,
-            name: Optional[str] = None,
-            job_parameters: Optional[dict] = None,
-            files: Optional[List] = None,
-            browse_images: Optional[List] = None,
-            thumbnail_images: Optional[List] = None,
-            expiration_time: Optional[datetime] = None
-    ):
-        self.job_id = job_id
-        self.job_type = job_type
-        self.request_time = request_time
-        self.status_code = status_code
-        self.user_id = user_id
-        self.name = name
-        self.job_parameters = job_parameters
-        self.files = files
-        self.browse_images = browse_images
-        self.thumbnail_images = thumbnail_images
-        self.expiration_time = expiration_time
-
-    def __repr__(self):
-        return str(self.to_dict())
-
-    def __eq__(self, other):
-        return self.__dict__ == other.__dict__
-
-    @staticmethod
-    def from_dict(input_dict: dict):
-        expiration_time = parse_date(input_dict['expiration_time']) if input_dict.get('expiration_time') else None
-        return Job(
-            job_type=input_dict['job_type'],
-            job_id=input_dict['job_id'],
-            request_time=parse_date(input_dict['request_time']),
-            status_code=input_dict['status_code'],
-            user_id=input_dict['user_id'],
-            name=input_dict.get('name'),
-            job_parameters=input_dict.get('job_parameters'),
-            files=input_dict.get('files'),
-            browse_images=input_dict.get('browse_images'),
-            thumbnail_images=input_dict.get('thumbnail_images'),
-            expiration_time=expiration_time
-        )
 
     def to_dict(self, for_resubmit: bool = False):
         job_dict = {
@@ -83,15 +35,63 @@ class Job:
                         job_dict[key] = value
         return job_dict
 
-    def succeeded(self) -> bool:
-        return self.status_code == 'SUCCEEDED'
-
-    def failed(self) -> bool:
-        return self.status_code == 'FAILED'
-
     def complete(self) -> bool:
         return self.succeeded() or self.failed()
 
+    def running(self) -> bool:
+        return not self.complete()
+    def __init__(self, job_type: str, job_id: str, request_time: datetime,
+        status_code: str, user_id: str, name: Optional[str]=None,
+        job_parameters: Optional[dict]=None, files: Optional[List]=None,
+        browse_images: Optional[List]=None, thumbnail_images: Optional[List]=
+        None, expiration_time: Optional[datetime]=None):
+        """TODO: Implement this function"""
+        pass
+
+    def succeeded(self) -> bool:
+        return self.status_code == 'SUCCEEDED'
+
+    # TODO: handle expired products
+    def download_files(self, location: Union[Path, str] = '.') -> List[Path]:
+        """
+        Args:
+            location: Directory location to put files into
+
+        Returns: list of Path objects to downloaded files
+        """
+        location = Path(location)
+        if not self.complete():
+            raise HyP3Error('Incomplete jobs cannot be downloaded')
+        downloaded_files = []
+        for file in self.files:
+            download_url = file['url']
+            filename = location / file['filename']
+            try:
+                downloaded_files.append(download_file(download_url, filename))
+            except Exception:
+                raise HyP3Error('unable to download file')
+        return downloaded_files
+
+    def __repr__(self):
+        return str(self.to_dict())
+
+    @staticmethod
+    def from_dict(input_dict: dict):
+        """TODO: Implement this function"""
+        pass
+
+    def __eq__(self, other):
+        """TODO: Implement this function"""
+        pass
+
+    def expired(self) -> bool:
+        try:
+            return datetime.now(tz.UTC) >= self.expiration_time
+        except TypeError:
+            raise HyP3Error('Only SUCCEEDED jobs have an expiration time')
+
+    def failed(self) -> bool:
+        return self.status_code == 'FAILED'
     def running(self) -> bool:
         return not self.complete()
 
