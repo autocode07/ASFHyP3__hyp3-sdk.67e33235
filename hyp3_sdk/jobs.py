@@ -43,7 +43,9 @@ class Job:
         return str(self.to_dict())
 
     def __eq__(self, other):
-        return self.__dict__ == other.__dict__
+        if not isinstance(other, Batch):
+            return False
+        return self.jobs == other.jobs
 
     @staticmethod
     def from_dict(input_dict: dict):
