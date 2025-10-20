@@ -75,7 +75,8 @@ class HyP3:
         return Job.from_dict(response.json())
 
     # TODO: Some sort of visual indication this is still going
-    def watch(self, job_or_batch: Union[Batch, Job], timeout: int = 10800, interval: Union[int, float] = 60):
+    def watch(self, job_or_batch: Union[Batch, Job], timeout: int=10800,
+        interval: Union[int, float]=60):
         """Watch jobs until they complete
 
         Args:
@@ -86,13 +87,32 @@ class HyP3:
         Returns:
             A Batch or Job object with refreshed watched jobs
         """
-        end_time = datetime.now() + timedelta(seconds=timeout)
-        while datetime.now() < end_time:
-            job_or_batch = self.refresh(job_or_batch)
-            if job_or_batch.complete():
-                return job_or_batch
+        start_time = time.time()
+    
+        def is_complete(job):
+            return job.status_code in ['SUCCEEDED', 'FAILED']
+    
+        def all_jobs_complete(obj):
+            if isinstance(obj, Job):
+                return is_complete(obj)
+            elif isinstance(obj, Batch):
+                return all(is_complete(job) for job in obj.jobs)
+            return True
+    
+        current_obj = job_or_batch
+    
+        while time.time() - start_time < timeout:
+            # Refresh the jobs to get current status
+            current_obj = self.refresh(current_obj)
+        
+            # Check if all jobs are complete
+            if all_jobs_complete(current_obj):
+                break
+            
+            # Wait for the specified interval before checking again
             time.sleep(interval)
-        raise HyP3Error('Timeout occurred while waiting for jobs')
+    
+        return current_obj
 
     @singledispatchmethod
     def refresh(self, job_or_batch: Union[Batch, Job]) -> Union[Batch, Job]:
